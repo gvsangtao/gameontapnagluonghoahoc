@@ -1,0 +1,394 @@
+import React, { useState, useEffect } from 'react';
+import { CheckCircle, XCircle, Trophy, RefreshCcw, Info, ChevronRight, Zap, Target } from 'lucide-react';
+
+const App = () => {
+  const [gameState, setGameState] = useState('start'); // start, playing, result
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [score, setScore] = useState(0);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [lastAnswerCorrect, setLastAnswerCorrect] = useState(false);
+  const [streak, setStreak] = useState(0);
+
+  const questions = [
+    {
+      title: "Định nghĩa phản ứng tỏa nhiệt",
+      content: "Phản ứng tỏa nhiệt là phản ứng giải phóng năng lượng dưới dạng nhiệt ra môi trường xung quanh, làm cho nhiệt độ của môi trường tăng lên.",
+      isCorrect: true,
+      explanation: "Chính xác! Tỏa nhiệt là quá trình nhiệt năng đi từ hệ ra môi trường."
+    },
+    {
+      title: "Đặc điểm phản ứng thu nhiệt",
+      content: "Trong phản ứng thu nhiệt, tổng mức năng lượng của các chất sản phẩm thấp hơn tổng mức năng lượng của các chất tham gia phản ứng (ΔH < 0).",
+      isCorrect: false,
+      explanation: "Sai rồi! Trong phản ứng thu nhiệt, sản phẩm có năng lượng CAO hơn chất tham gia, nên ΔH > 0."
+    },
+    {
+      title: "Dấu hiệu nhận biết thu nhiệt",
+      content: "Khi bạn hòa tan viên C sủi vào nước và thấy cốc nước trở nên lạnh đi, đó là dấu hiệu của một quá trình thu nhiệt.",
+      isCorrect: true,
+      explanation: "Đúng! Hệ thu nhiệt từ môi trường (nước) khiến nhiệt độ môi trường giảm xuống."
+    },
+    {
+      title: "Dấu của biến thiên Enthalpy (ΔH)",
+      content: "Nếu một phản ứng có biến thiên enthalpy dương (ΔH > 0), phản ứng đó là phản ứng tỏa nhiệt.",
+      isCorrect: false,
+      explanation: "Bẫy đấy! ΔH > 0 là phản ứng THU nhiệt. Tỏa nhiệt phải có ΔH < 0."
+    },
+    {
+      title: "Định nghĩa điều kiện chuẩn",
+      content: "Điều kiện chuẩn thường được quy ước là áp suất 1 bar (10^5 Pa), nhiệt độ 25°C (298.15 K) và nồng độ 1 mol/L.",
+      isCorrect: true,
+      explanation: "Hoàn toàn đúng! Đây là các thông số chuẩn hóa quốc tế."
+    },
+    {
+      title: "Khái niệm Nhiệt tạo thành chuẩn",
+      content: "Nhiệt tạo thành chuẩn của một chất là lượng nhiệt kèm theo phản ứng tạo thành 1 mol chất đó từ các hợp chất bền nhất ở điều kiện chuẩn.",
+      isCorrect: false,
+      explanation: "Bị lừa rồi! Phải tạo thành từ các ĐƠN CHẤT bền nhất, không phải hợp chất."
+    },
+    {
+      title: "Nhiệt tạo thành của đơn chất",
+      content: "Nhiệt tạo thành chuẩn của các đơn chất ở trạng thái bền nhất (ví dụ: O2 khí, than chì, H2 khí) theo quy ước bằng 0.",
+      isCorrect: true,
+      explanation: "Chính xác. Đơn chất bền nhất là mốc năng lượng chuẩn bằng 0."
+    },
+    {
+      title: "Nguyên lý tính ΔrH theo Eb",
+      content: "Phá vỡ liên kết cũ cần cung cấp năng lượng (thu nhiệt) và hình thành liên kết mới sẽ giải phóng năng lượng (tỏa nhiệt).",
+      isCorrect: true,
+      explanation: "Đúng! Muốn bẻ gãy phải tốn công (thu), khi dính lại thì giải phóng năng lượng."
+    },
+    {
+      title: "Công thức ΔrH theo năng lượng liên kết (Eb)",
+      content: "Công thức tính: ΔrH = ΣEb(Sản phẩm) - ΣEb(Tham gia)",
+      isCorrect: false,
+      explanation: "Sai công thức! Đối với Eb, ta phải lấy Tổng Eb(THAM GIA) - Tổng Eb(SẢN PHẨM)."
+    },
+    {
+      title: "Công thức ΔrH theo nhiệt tạo thành chuẩn",
+      content: "Công thức tính: ΔrH = ΣΔfH(Sản phẩm) - ΣΔfH(Tham gia)",
+      isCorrect: true,
+      explanation: "Chính xác! Đây là quy tắc: Lấy 'Sau' trừ 'Trước'."
+    },
+    {
+      title: "Lưu ý khi tính toán",
+      content: "Khi tính biến thiên enthalpy dựa trên nhiệt tạo thành, ta KHÔNG CẦN quan tâm đến hệ số tỉ lượng (số mol) trong phương trình.",
+      isCorrect: false,
+      explanation: "Sai nghiêm trọng! Phải NHÂN với hệ số tỉ lượng tương ứng của mỗi chất."
+    },
+    {
+      title: "Thực tế: Phản ứng cháy",
+      content: "Tất cả các phản ứng cháy của nhiên liệu (xăng, dầu, gas) đều là phản ứng tỏa nhiệt.",
+      isCorrect: true,
+      explanation: "Đúng! Phản ứng cháy luôn giải phóng nhiệt lượng lớn phục vụ đời sống."
+    },
+    {
+      title: "Thực tế: Phản ứng quang hợp",
+      content: "Phản ứng quang hợp của cây xanh (hấp thụ ánh sáng Mặt trời) là một ví dụ điển hình của phản ứng tỏa nhiệt.",
+      isCorrect: false,
+      explanation: "Sai! Quang hợp hấp thụ năng lượng nên nó là phản ứng THU nhiệt."
+    },
+    {
+      title: "Đơn vị đo",
+      content: "Biến thiên enthalpy thường được biểu diễn bằng đơn vị kJ (kilojoule) hoặc kcal (kilocalorie).",
+      isCorrect: true,
+      explanation: "Đúng! Đây là hai đơn vị năng lượng phổ biến nhất trong hóa học."
+    },
+    {
+      title: "Nhiệt độ môi trường",
+      content: "Trong một phản ứng tỏa nhiệt xảy ra trong bình kín, nhiệt độ của hệ sẽ giảm đi sau phản ứng.",
+      isCorrect: false,
+      explanation: "Sai! Phản ứng tỏa nhiệt làm tăng nhiệt độ của hệ và môi trường xung quanh."
+    },
+    {
+      title: "Phản ứng phân hủy",
+      content: "Đa số các phản ứng phân hủy (như nung vôi CaCO3) đều cần cung cấp nhiệt liên tục, nên chúng là phản ứng thu nhiệt.",
+      isCorrect: true,
+      explanation: "Đúng! Bạn phải 'tốn nhiệt' để bẻ gãy cấu trúc bền vững của đá vôi."
+    },
+    {
+      title: "Liên kết hóa học",
+      content: "Năng lượng liên kết (Eb) càng lớn thì liên kết đó càng yếu và dễ bị bẻ gãy.",
+      isCorrect: false,
+      explanation: "Ngược lại mới đúng! Eb càng lớn thì liên kết càng bền, càng khó bị bẻ gãy."
+    },
+    {
+      title: "Sơ đồ năng lượng",
+      content: "Trên sơ đồ năng lượng của phản ứng tỏa nhiệt, đường năng lượng của chất tham gia nằm cao hơn đường năng lượng của sản phẩm.",
+      isCorrect: true,
+      explanation: "Đúng! Khoảng chênh lệch rơi xuống chính là năng lượng tỏa ra môi trường."
+    },
+    {
+      title: "Nhiệt tạo thành của O3",
+      content: "Nhiệt tạo thành chuẩn của Ozone (O3) khí bằng 0 vì nó là đơn chất.",
+      isCorrect: false,
+      explanation: "Sai! Chỉ đơn chất BỀN NHẤT mới bằng 0. Với Oxy, O2 bền hơn O3 nên ΔfH(O3) khác 0."
+    },
+    {
+      title: "Phản ứng trung hòa",
+      content: "Phản ứng giữa acid và base (phản ứng trung hòa) thường là phản ứng tỏa nhiệt.",
+      isCorrect: true,
+      explanation: "Đúng! Khi trộn acid và base, bạn sẽ thấy ống nghiệm nóng lên rõ rệt."
+    },
+    {
+      title: "Ảnh hưởng của trạng thái",
+      content: "Biến thiên enthalpy của một phản ứng không phụ thuộc vào trạng thái (rắn, lỏng, khí) của các chất.",
+      isCorrect: false,
+      explanation: "Sai! Trạng thái của chất ảnh hưởng rất lớn đến năng lượng, nên cần ghi rõ (s), (l), (g) trong phương trình."
+    },
+    {
+      title: "Quá trình nóng chảy",
+      content: "Quá trình băng tan (đá lỏng thành nước) là một quá trình thu nhiệt.",
+      isCorrect: true,
+      explanation: "Đúng! Cần hấp thụ nhiệt từ môi trường để phá vỡ cấu trúc tinh thể đá."
+    },
+    {
+      title: "Ký hiệu chuẩn",
+      content: "Ký hiệu ΔrH°298 cho biết phản ứng thực hiện ở điều kiện 298°C.",
+      isCorrect: false,
+      explanation: "Sai! Con số 298 đại diện cho 298 Kelvin, tương ứng với 25°C."
+    },
+    {
+      title: "Năng lượng tối thiểu",
+      content: "Mọi va chạm giữa các chất tham gia đều dẫn đến phản ứng hóa học mà không cần năng lượng tối thiểu.",
+      isCorrect: false,
+      explanation: "Sai! Phải có năng lượng hoạt hóa tối thiểu thì phản ứng mới xảy ra được."
+    },
+    {
+      title: "Chất xúc tác",
+      content: "Chất xúc tác làm thay đổi giá trị biến thiên enthalpy (ΔH) của phản ứng.",
+      isCorrect: false,
+      explanation: "Sai! Chất xúc tác chỉ làm tăng tốc độ phản ứng, không làm thay đổi nhiệt phản ứng (ΔH)."
+    },
+    {
+      title: "Khí gas (Butane)",
+      content: "Khi đốt cháy hoàn toàn 1 mol khí butane, nhiệt lượng tỏa ra được gọi là nhiệt cháy của butane.",
+      isCorrect: true,
+      explanation: "Chính xác! Đây là định nghĩa về nhiệt cháy."
+    },
+    {
+      title: "Hệ cô lập",
+      content: "Trong một hệ cô lập hoàn toàn, tổng năng lượng của hệ luôn được bảo toàn.",
+      isCorrect: true,
+      explanation: "Đúng! Theo định luật bảo toàn năng lượng."
+    },
+    {
+      title: "Phản ứng nổ",
+      content: "Các phản ứng nổ là những phản ứng tỏa nhiệt cực mạnh trong thời gian rất ngắn.",
+      isCorrect: true,
+      explanation: "Chính xác! Sự giải phóng năng lượng cực nhanh tạo ra áp suất lớn dẫn đến nổ."
+    },
+    {
+      title: "Ý nghĩa của ΔH",
+      content: "Giá trị tuyệt đối của ΔH càng lớn thì lượng nhiệt trao đổi trong phản ứng càng nhiều.",
+      isCorrect: true,
+      explanation: "Đúng! Dấu chỉ cho biết chiều nhiệt, còn độ lớn cho biết lượng nhiệt."
+    },
+    {
+      title: "Kết thúc chương",
+      content: "Nắm vững biến thiên Enthalpy giúp chúng ta dự đoán được phản ứng có thuận lợi về mặt năng lượng hay không.",
+      isCorrect: true,
+      explanation: "Hoàn toàn chính xác! Chúc mừng bạn đã hoàn thành bộ câu hỏi!"
+    }
+  ];
+
+  const handleAnswer = (userChoice) => {
+    const correct = userChoice === questions[currentQuestion].isCorrect;
+    setLastAnswerCorrect(correct);
+    if (correct) {
+      setScore(score + 10 + (streak * 2));
+      setStreak(streak + 1);
+    } else {
+      setStreak(0);
+    }
+    setShowFeedback(true);
+  };
+
+  const nextQuestion = () => {
+    setShowFeedback(false);
+    if (currentQuestion < questions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+    } else {
+      setGameState('result');
+    }
+  };
+
+  const resetGame = () => {
+    setCurrentQuestion(0);
+    setScore(0);
+    setStreak(0);
+    setGameState('start');
+    setShowFeedback(false);
+  };
+
+  const getRank = () => {
+    const percentage = (score / (questions.length * 10)) * 100;
+    if (percentage >= 90) return { title: "Giáo Sư Nhiệt Động", color: "text-yellow-500", icon: "🏆" };
+    if (percentage >= 70) return { title: "Thám Tử Hóa Học", color: "text-blue-500", icon: "🔍" };
+    if (percentage >= 50) return { title: "Thực Tập Sinh", color: "text-green-500", icon: "🧪" };
+    return { title: "Học Viên Cần Cố Gắng", color: "text-gray-500", icon: "📚" };
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 font-sans text-slate-800">
+      {/* Top Gradient Bar */}
+      <div className="fixed top-0 left-0 w-full h-1.5 bg-gradient-to-r from-blue-500 via-indigo-500 to-red-500 z-50"></div>
+
+      {gameState === 'start' && (
+        <div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-8 text-center border border-slate-100 animate-in fade-in zoom-in duration-300">
+          <div className="bg-indigo-100 w-24 h-24 rounded-3xl flex items-center justify-center mx-auto mb-6 transform rotate-12 shadow-inner">
+            <Zap className="w-12 h-12 text-indigo-600" />
+          </div>
+          <h1 className="text-3xl font-black mb-4 bg-clip-text text-transparent bg-gradient-to-br from-indigo-600 to-blue-600 tracking-tight">
+            MARATHON ENTHALPY
+          </h1>
+          <div className="flex justify-center gap-2 mb-8">
+            <span className="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-xs font-bold border border-slate-200">30 CÂU HỎI</span>
+            <span className="bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-xs font-bold border border-orange-200">ĐỘ KHÓ: CAO</span>
+          </div>
+          <p className="text-slate-500 mb-8 leading-relaxed">
+            Bạn sẽ đối mặt với 30 thử thách về năng lượng hóa học. Đừng để bị lừa bởi những chi tiết nhỏ nhất!
+          </p>
+          <button 
+            onClick={() => setGameState('playing')}
+            className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-lg shadow-lg shadow-indigo-200 active:scale-95 transition-all hover:bg-indigo-700"
+          >
+            Bắt đầu Marathon
+          </button>
+        </div>
+      )}
+
+      {gameState === 'playing' && (
+        <div className="w-full max-w-md flex flex-col gap-4 animate-in slide-in-from-bottom-4 duration-500">
+          {/* Header Info */}
+          <div className="flex justify-between items-center px-2">
+            <div className="bg-white px-4 py-2 rounded-full shadow-sm border border-slate-100 font-bold text-slate-600 flex items-center gap-2">
+              <Target size={14} className="text-indigo-500" />
+              Câu {currentQuestion + 1}/{questions.length}
+            </div>
+            <div className="bg-indigo-600 px-4 py-2 rounded-full shadow-md text-white font-bold flex items-center gap-2">
+              <Trophy size={16} /> {score}
+            </div>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden shadow-inner">
+            <div 
+              className="h-full bg-gradient-to-r from-indigo-400 to-indigo-600 transition-all duration-500 ease-out" 
+              style={{ width: `${((currentQuestion + 1) / questions.length) * 100}%` }}
+            ></div>
+          </div>
+
+          {/* Question Card */}
+          <div className={`w-full bg-white rounded-3xl shadow-2xl overflow-hidden transition-all duration-300 border-b-8 ${showFeedback ? (lastAnswerCorrect ? 'border-emerald-500' : 'border-rose-500') : 'border-slate-200'}`}>
+            <div className="p-7">
+              <span className="text-xs font-extrabold uppercase tracking-widest text-indigo-400 mb-3 block">
+                {questions[currentQuestion].title}
+              </span>
+              <h2 className="text-xl font-bold leading-snug mb-8 min-h-[80px] text-slate-700">
+                "{questions[currentQuestion].content}"
+              </h2>
+
+              {!showFeedback ? (
+                <div className="grid grid-cols-2 gap-4">
+                  <button 
+                    onClick={() => handleAnswer(true)}
+                    className="group flex flex-col items-center justify-center gap-2 py-6 rounded-2xl bg-white text-emerald-600 border-2 border-emerald-100 hover:border-emerald-300 hover:bg-emerald-50 active:scale-95 transition-all"
+                  >
+                    <CheckCircle size={40} className="group-hover:scale-110 transition-transform" />
+                    <span className="font-black text-sm tracking-tighter uppercase">Đúng</span>
+                  </button>
+                  <button 
+                    onClick={() => handleAnswer(false)}
+                    className="group flex flex-col items-center justify-center gap-2 py-6 rounded-2xl bg-white text-rose-600 border-2 border-rose-100 hover:border-rose-300 hover:bg-rose-50 active:scale-95 transition-all"
+                  >
+                    <XCircle size={40} className="group-hover:scale-110 transition-transform" />
+                    <span className="font-black text-sm tracking-tighter uppercase">Sai</span>
+                  </button>
+                </div>
+              ) : (
+                <div className={`p-5 rounded-2xl animate-in zoom-in-95 duration-200 ${lastAnswerCorrect ? 'bg-emerald-50 border border-emerald-100' : 'bg-rose-50 border border-rose-100'}`}>
+                  <div className="flex items-start gap-4">
+                    <div className={lastAnswerCorrect ? 'text-emerald-500' : 'text-rose-500'}>
+                      {lastAnswerCorrect ? <CheckCircle size={28} /> : <XCircle size={28} />}
+                    </div>
+                    <div>
+                      <p className={`font-black text-lg mb-1 ${lastAnswerCorrect ? 'text-emerald-800' : 'text-rose-800'}`}>
+                        {lastAnswerCorrect ? 'CHÍNH XÁC!' : 'OỐP! SAI RỒI...'}
+                      </p>
+                      <p className="text-sm font-medium leading-relaxed text-slate-600">
+                        {questions[currentQuestion].explanation}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            {showFeedback && (
+              <button 
+                onClick={nextQuestion}
+                className={`w-full py-5 text-white font-black flex items-center justify-center gap-2 transition-colors ${lastAnswerCorrect ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'}`}
+              >
+                CÂU TIẾP THEO <ChevronRight size={20} />
+              </button>
+            )}
+          </div>
+          
+          <div className="flex justify-center gap-2">
+            {streak > 1 && (
+              <div className="bg-orange-500 text-white px-4 py-1.5 rounded-full text-xs font-black shadow-lg animate-bounce flex items-center gap-2">
+                🔥 COMBO X{streak}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {gameState === 'result' && (
+        <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-10 text-center animate-in zoom-in duration-300">
+          <div className="text-6xl mb-4">{getRank().icon}</div>
+          <h2 className="text-2xl font-black mb-1">KẾT QUẢ MARATHON</h2>
+          <div className={`text-6xl font-black mb-6 ${getRank().color}`}>
+            {score}
+          </div>
+          <div className="bg-slate-50 p-6 rounded-3xl mb-8 border border-slate-100">
+            <p className="text-slate-400 text-xs font-bold mb-1 uppercase tracking-widest">Danh hiệu đạt được:</p>
+            <p className={`font-black text-2xl ${getRank().color}`}>{getRank().title}</p>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4 mb-8">
+            <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
+              <p className="text-emerald-800 font-black text-xl">
+                {Math.floor(score / 10)}
+              </p>
+              <p className="text-emerald-600 text-xs font-bold uppercase">Câu đúng</p>
+            </div>
+            <div className="bg-rose-50 p-4 rounded-2xl border border-rose-100">
+              <p className="text-rose-800 font-black text-xl">
+                {questions.length - Math.floor(score / 10)}
+              </p>
+              <p className="text-rose-600 text-xs font-bold uppercase">Câu sai</p>
+            </div>
+          </div>
+
+          <button 
+            onClick={resetGame}
+            className="w-full py-4 bg-slate-800 text-white rounded-2xl font-bold flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform hover:bg-slate-900"
+          >
+            <RefreshCcw size={18} /> THỬ LẠI LẦN NỮA
+          </button>
+        </div>
+      )}
+
+      {/* Footer Instruction */}
+      <div className="mt-8 text-slate-400 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
+        <div className="w-8 h-px bg-slate-200"></div>
+        Hóa Học 10 • Chân Trời Sáng Tạo & Cánh Diều
+        <div className="w-8 h-px bg-slate-200"></div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
